@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Income Tax Calculator - India</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-vb6XbXK7qfX6P0Yy3b5m6a8K6Gqg8Qz6fZr0qF1g9JcK0Y0u2Dq1s9g3r9K1Q2n0fQ9k1+q2k3m4n5o6p7q8w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <style>
+    :root{
+      --bg:#121212;
+      --muted:#B0BEC5;
+      --amber:#FFA000;
+      --blue:#0277BD;
+      --card-bg: rgba(255,255,255,0.05);
+      --card-border: rgba(255,255,255,0.15);
+      --glass-blur: 16px;
+    }
+
+    body{
+      font-family:"Roboto",sans-serif;
+      background:var(--bg);
+      color:#f5f5f5;
+      margin:0;
+      padding:0;
+      display:flex;
+      justify-content:center;
+      min-height:100vh;
+      align-items:flex-start;
+    }
+
+    .container{
+      max-width:820px;
+      width:100%;
+      padding:32px;
+      animation:fadeUp .6s ease-out;
+      box-sizing:border-box;
+    }
+
+    h1,h2,h3{ font-weight:700; letter-spacing:0.5px; }
+    h1{ text-align:center; color:var(--amber); margin-bottom:18px; font-size:1.6rem; }
+
+    /* form + output cards */
+    form, .output {
+      background:var(--card-bg);
+      border:1px solid var(--card-border);
+      border-radius:16px;
+      padding:22px;
+      backdrop-filter: blur(var(--glass-blur));
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      margin-bottom:22px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+
+    .form-group{ margin-bottom:14px; }
+    label{ display:block; margin-bottom:6px; color:var(--muted); font-weight:500; font-size:0.95rem;}
+    input[type=number] {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03);
+      color: #f5f5f5;
+      font-family: "Roboto Mono", monospace;
+      font-size: 15px;
+      box-sizing: border-box; /* ✅ prevents overflow/overlap */
+    }
+    input:focus{ outline:none; border-color:var(--amber); box-shadow:0 0 8px rgba(255,160,0,0.15); }
+
+    button{
+      background:var(--amber); color:#121212;
+      padding:12px 16px; border:none; border-radius:10px;
+      font-weight:700; cursor:pointer; font-size:15px;
+      transition: all .22s ease;
+    }
+    button:hover{ transform:scale(1.02); box-shadow:0 0 14px rgba(255,160,0,0.18); }
+
+    /* small badge shown near age */
+    .badge{
+      display:inline-block; padding:6px 10px; border-radius:12px;
+      background: rgba(255,160,0,0.12); color:var(--amber); font-weight:700;
+      font-size:13px; margin-left:8px;
+    }
+
+    /* output styling */
+    .output h2{
+      margin-top:0; color:var(--blue); text-align:center;
+      border-bottom:2px solid rgba(255,255,255,0.06); padding-bottom:10px; margin-bottom:14px;
+    }
+
+    .tax-table{
+      width:100%; border-collapse:collapse; margin-bottom:14px;
+      table-layout:fixed; word-break:break-word;
+    }
+    .tax-table th, .tax-table td{
+      padding:9px 10px; font-family:"Roboto Mono",monospace; font-size:14px;
+      border-bottom:1px solid rgba(255,255,255,0.06); vertical-align:middle;
+    }
+    .tax-table th:first-child, .tax-table td:first-child{ width:68%; text-align:left; color:var(--amber); font-weight:600; }
+    .tax-table th.num, .tax-table td.num{ width:32%; text-align:right; font-weight:700; }
+
+    /* small progress bar */
+    .progress-wrap{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+    .progress { flex:1; height:10px; background:rgba(255,255,255,0.06); border-radius:999px; overflow:hidden; }
+    .progress > i { display:block; height:100%; background: linear-gradient(90deg, rgba(255,160,0,0.9), rgba(2,119,189,0.9)); width:0%; transition:width .9s ease; }
+
+    /* row icon + label style */
+    .row-label { display:flex; align-items:center; gap:10px; }
+    .row-label i { color:var(--amber); min-width:18px; text-align:center; }
+
+    .explanation { margin-top:12px; color:var(--muted); font-size:14px; white-space:pre-line; border-top:1px dashed rgba(255,255,255,0.06); padding-top:12px; }
+
+    footer.disclaimer{
+      text-align:center; font-size:13px; color:#8f9aa6; margin-top:8px;
+    }
+
+    /* floating branding strip */
+    .brand-strip {
+      position:fixed; left:16px; right:16px; bottom:16px;
+      display:flex; justify-content:center; align-items:center; gap:12px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.06);
+      color:#ddd; padding:10px 14px; border-radius:12px;
+      backdrop-filter:blur(8px); box-shadow:0 8px 30px rgba(0,0,0,0.6);
+      z-index:999;
+      font-size:14px;
+    }
+    .brand-strip a { color:var(--blue); text-decoration:none; font-weight:700; margin-left:6px; }
+
+    /* regime compare banner */
+    .compare-banner {
+      display:flex; gap:12px; align-items:center; justify-content:center; margin-bottom:10px;
+      padding:8px 12px; border-radius:10px;
+      background: linear-gradient(90deg, rgba(2,119,189,0.06), rgba(255,160,0,0.03));
+      border:1px solid rgba(255,255,255,0.04);
+      color:var(--muted);
+      font-weight:600;
+    }
+    .savings { color:#b6f3c6; font-weight:800; margin-left:6px; }
+
+    @keyframes fadeUp{ from{opacity:0; transform:translateY(18px)} to{opacity:1; transform:none} }
+
+    /* small responsiveness */
+    @media (max-width:720px){
+      .form-grid{ grid-template-columns: 1fr; }
+      .tax-table th:first-child, .tax-table td:first-child{ width:62%; }
+      .tax-table th.num, .tax-table td.num{ width:38%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <h1>Income Tax Calculator (India) AY 2025-26</h1>
+
+    <form id="taxForm" onsubmit="event.preventDefault(); calculateTax();">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="income">Annual Income (₹):</label>
+          <input type="number" id="income" required placeholder="e.g. 850000">
+        </div>
+
+        <div class="form-group">
+          <label for="age">Age:
+            <span id="ageBadgePlaceholder"></span>
+          </label>
+          <input type="number" id="age" required placeholder="e.g. 28">
+        </div>
+      </div>
+
+      <h3 style="color:var(--amber); margin-top:14px;">Deductions (Chapter VI-A)</h3>
+
+      <div class="form-group">
+        <label for="sec80c">80C (LIC, PPF, EPF, ELSS) - Max ₹1,50,000</label>
+        <input type="number" id="sec80c" value="0">
+      </div>
+      <div class="form-group">
+        <label for="sec80d">80D (Medical Insurance Premium)</label>
+        <input type="number" id="sec80d" value="0">
+      </div>
+      <div class="form-group">
+        <label for="sec80tta">80TTA/80TTB (Savings Interest)</label>
+        <input type="number" id="sec80tta" value="0">
+      </div>
+
+      <div style="margin-top:12px;">
+        <button type="submit"><i class="fa-solid fa-calculator" style="margin-right:8px;"></i> Calculate Tax</button>
+      </div>
+    </form>
+
+
+
+    <div class="output" id="output" style="display:none;">
+      <h2 style="margin-top:0;color:var(--blue);text-align:center;">Computation Result</h2>
+
+      <table class="tax-table" aria-describedby="gross-desc">
+        <tr>
+          <th><span class="row-label"><i class="fa-solid fa-money-bill-trend-up"></i> Gross Total Income</span></th>
+          <td class="num">₹ <span id="gross">0</span></td>
+        </tr>
+        <tr>
+          <th><span class="row-label"><i class="fa-solid fa-hand-holding-dollar"></i> (–) Deductions</span></th>
+          <td class="num">₹ <span id="deductions">0</span></td>
+        </tr>
+
+        <!-- 👇 New deduction details will be injected here -->
+        <tbody id="deductionBreakup"></tbody>
+
+        <tr>
+          <th><span class="row-label"><i class="fa-solid fa-scale-balanced"></i> = Taxable Income</span></th>
+          <td class="num">₹ <span id="taxable">0</span></td>
+        </tr>
+      </table>
+
+      <h3 style="color:var(--amber); text-align:center; margin-top:6px;">Normal Regime (Sec 115BAC(1A))</h3>
+
+      <table class="tax-table" id="normalBreakup" aria-live="polite"></table>
+
+      <table class="tax-table" aria-hidden="false">
+        <tr>
+          <th><span class="row-label"><i class="fa-solid fa-gift"></i> (–) Rebate u/s 87A</span></th>
+          <td class="num">₹ <span id="normalRebate">0</span></td>
+        </tr>
+        <tr>
+          <th><span class="row-label"><i class="fa-solid fa-percent"></i> (+) Surcharge</span></th>
+          <td class="num">₹ <span id="normalSurcharge">0</span></td>
+        </tr>
+        <tr>
+          <th><span class="row-label"><i class="fa-solid fa-hospital"></i> (+) Health & Education Cess (4%)</span></th>
+          <td class="num">₹ <span id="normalCess">0</span></td>
+        </tr>
+        <tr><th><strong>= Net Tax Payable</strong></th><td class="num"><strong>₹ <span id="normalTax">0</span></strong></td></tr>
+      </table>
+
+      <h3 style="color:var(--amber); text-align:center; margin-top:6px;">Default Regime (Sec 115BAC)</h3>
+
+      <table class="tax-table" id="defaultBreakup" aria-live="polite"></table>
+
+      <table class="tax-table">
+        <tr>
+          <th><span class="row-label"><i class="fa-solid fa-gift"></i> (–) Rebate u/s 87A</span></th>
+          <td class="num">₹ <span id="defaultRebate">0</span></td>
+        </tr>
+        <tr><th><span class="row-label"><i class="fa-solid fa-percent"></i> (+) Surcharge</span></th><td class="num">₹ <span id="defaultSurcharge">0</span></td></tr>
+        <tr><th><span class="row-label"><i class="fa-solid fa-hospital"></i> (+) Health & Education Cess (4%)</span></th><td class="num">₹ <span id="defaultCess">0</span></td></tr>
+        <tr><th><strong>= Net Tax Payable</strong></th><td class="num"><strong>₹ <span id="defaultTax">0</span></strong></td></tr>
+      </table>
+
+      <div class="progress-wrap" aria-hidden="true">
+        <div style="min-width:140px; font-family: 'Roboto Mono', monospace; color:var(--muted);">Tax load</div>
+        <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+        <div style="min-width:80px; text-align:right; font-family: 'Roboto Mono', monospace;" id="progressLabel">0%</div>
+      </div>
+
+      <div id="compareZone" style="display:none;" class="compare-banner" aria-live="polite"></div>
+
+    </div>
+
+    <div style="height:56px;"></div>
+
+    <footer class="disclaimer">
+      Disclaimer: This tool is for educational/demo purposes only. Not professional tax advice.
+      <div style="margin-top:8px; border-top:1px dashed rgba(255,255,255,0.08); padding-top:8px;">
+        <span style="color:var(--amber); font-weight:700;">For static website creation contact:</span>
+        <a href="https://kesavk.site" target="_blank" rel="noopener" style="color:var(--blue); text-decoration:none; font-weight:700; margin-left:8px;">kesavk.site</a>
+      </div>
+    </footer>
+  </div>
+
+
+
+  <script>
+    /* -------------------------
+       Helpers: Indian formatting & count-up animation
+       ------------------------- */
+
+    // Indian number formatter (lakh/crore)
+    function toIndianRupee(n){
+      if (isNaN(n) || n === null) return "0";
+      const x = Math.round(n);
+      const s = x.toString();
+      let last3 = s.slice(-3);
+      const other = s.slice(0, -3);
+      if (other !== '') {
+        last3 = ',' + last3;
+        const res = other.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + last3;
+        return res;
+      }
+      return last3;
+    }
+
+    // smoother numeric animation using requestAnimationFrame (improved)
+    function animateNumberSmooth(el, from, to, ms=800){
+      const start = performance.now();
+      function frame(now){
+        const progress = Math.min((now - start)/ms, 1);
+        const value = Math.round(from + (to - from) * easeOutCubic(progress));
+        el.innerText = toIndianRupee(value);
+        if (progress < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+    function easeOutCubic(t){ return (--t)*t*t+1; }
+
+    /* -------------------------
+       TAX helpers used for surcharge/marginal relief
+       ------------------------- */
+
+    // compute tax (after rebate, before surcharge & cess) for a given regime and grossIncome.
+    // - regime: 'normal' or 'default'
+    // - grossIncome: total income (used for surcharge threshold checks and rebate eligibility)
+    // - deductions: numeric (used only for normal regime)
+    // - age: used for basic exemption slabs in normal regime
+    function computeTaxBeforeSurcharge(regime, grossIncome, deductions=0, age=0) {
+      let tax = 0;
+      if (regime === 'normal') {
+        // taxable income after deductions & age-based basic exemption
+        const taxable = Math.max(0, grossIncome - deductions);
+        let exemption = 250000;
+        if (age >= 80) exemption = 500000;
+        else if (age >= 60) exemption = 300000;
+
+        if (taxable > exemption) {
+          const slice1 = Math.max(0, Math.min(taxable, 500000) - exemption);
+          tax += slice1 * 0.05;
+          if (taxable > 500000) {
+            const slice2 = Math.max(0, Math.min(taxable, 1000000) - 500000);
+            tax += slice2 * 0.20;
+            if (taxable > 1000000) {
+              const slice3 = taxable - 1000000;
+              tax += slice3 * 0.30;
+            }
+          }
+        }
+        // rebate under 87A for normal regime: if total income <= 5,00,000
+        let rebate = 0;
+        if (grossIncome <= 500000) rebate = Math.min(tax, 12500);
+        tax = Math.max(0, tax - rebate);
+      } else { // default regime (115BAC)
+        const taxable = Math.max(0, grossIncome); // no deductions in default
+        if (taxable <= 400000) tax = 0;
+        else if (taxable <= 800000) tax = (taxable - 400000) * 0.05;
+        else if (taxable <= 1200000) tax = 20000 + (taxable - 800000) * 0.10;
+        else if (taxable <= 1600000) tax = 60000 + (taxable - 1200000) * 0.15;
+        else if (taxable <= 2000000) tax = 120000 + (taxable - 1600000) * 0.20;
+        else if (taxable <= 2400000) tax = 200000 + (taxable - 2000000) * 0.25;
+        else tax = 300000 + (taxable - 2400000) * 0.30;
+
+        // rebate under 87A for default regime: if total income <= 12,00,000 rebate up to 60,000 (but not exceeding tax)
+        let rebate = 0;
+        if (grossIncome <= 1200000) rebate = Math.min(tax, 60000);
+        tax = Math.max(0, tax - rebate);
+      }
+      return Math.round(tax);
+    }
+
+    // calcSurcharge with correct slabs and marginal relief (uses computeTaxBeforeSurcharge for the threshold tax)
+    // parameters:
+    // - baseTax: tax computed for actual income BEFORE surcharge (i.e. after rebate, as your flow already does)
+    // - grossIncome: the taxpayer's total income (used for determining surcharge bracket)
+    // - regime: 'normal' | 'default'
+    // - deductions, age: passed-through to compute tax-at-threshold for marginal relief purposes
+    function calcSurcharge(baseTax, grossIncome, regime='normal', deductions=0, age=0) {
+      let rate = 0;
+      let threshold = 0;
+
+      if (regime === 'normal') {
+        // Normal regime brackets (Individuals/HUF)
+        if (grossIncome > 50000000) { rate = 0.37; threshold = 50000000; }
+        else if (grossIncome > 20000000) { rate = 0.25; threshold = 20000000; }
+        else if (grossIncome > 10000000) { rate = 0.15; threshold = 10000000; }
+        else if (grossIncome > 5000000)  { rate = 0.10; threshold = 5000000; }
+        else { rate = 0; threshold = 0; }
+      } else {
+        // Default regime (115BAC) — capped at 25%
+        if (grossIncome > 20000000) { rate = 0.25; threshold = 20000000; }
+        else if (grossIncome > 10000000) { rate = 0.15; threshold = 10000000; }
+        else if (grossIncome > 5000000)  { rate = 0.10; threshold = 5000000; }
+        else { rate = 0; threshold = 0; }
+      }
+
+      if (rate === 0 || baseTax <= 0) return 0;
+
+      // raw surcharge
+      const rawSurcharge = baseTax * rate;
+
+      // --- Marginal relief calculation ---
+      // Marginal relief ensures: (baseTax + surcharge) - taxAtThreshold <= grossIncome - threshold
+      // => surcharge <= grossIncome - threshold - baseTax + taxAtThreshold
+      // So compute taxAtThreshold (tax for threshold income, with same regime and same deductions/age)
+      let surcharge = rawSurcharge;
+      if (threshold > 0 && grossIncome > threshold) {
+        const taxAtThreshold = computeTaxBeforeSurcharge(regime, threshold, deductions, age);
+        const cap = (grossIncome - threshold) - (baseTax - taxAtThreshold);
+        // cap could be negative; in that case surcharge should be 0
+        if (isFinite(cap)) {
+          surcharge = Math.min(rawSurcharge, Math.max(0, cap));
+        }
+      }
+
+      return Math.round(Math.max(0, surcharge));
+    }
+
+    /* -------------------------
+       Main Tax calc (keeps your logic)
+       ------------------------- */
+
+    function calculateTax(){
+      // inputs
+      const income = parseInt(document.getElementById("income").value) || 0;
+      const age = parseInt(document.getElementById("age").value) || 0;
+      const sec80c = Math.min(parseInt(document.getElementById("sec80c").value) || 0, 150000);
+      // 80D deduction with age-based cap
+      let sec80dRaw = parseInt(document.getElementById("sec80d").value) || 0;
+      let sec80d = (age >= 60) ? Math.min(sec80dRaw, 50000) : Math.min(sec80dRaw, 25000);
+
+      // ✅ 80TTA / 80TTB logic
+      let sec80ttaLimit = age >= 60 ? 50000 : 10000;
+      const sec80tta = Math.min(parseInt(document.getElementById("sec80tta").value) || 0, sec80ttaLimit);
+
+      // badge for senior
+      const badgeHolder = document.getElementById("ageBadgePlaceholder");
+      badgeHolder.innerHTML = "";
+      if (!isNaN(age) && age>0){
+        if (age >= 80) badgeHolder.innerHTML = '<span class="badge">Super Senior (≥80)</span>';
+        else if (age >= 60) badgeHolder.innerHTML = '<span class="badge">Senior (≥60)</span>';
+      }
+
+      const deductions = sec80c + sec80d + sec80tta;
+      const taxableIncome = Math.max(income - deductions, 0);
+
+      // --- Deduction breakdown table ---
+      let deductionRows = "";
+      if (sec80c > 0) {
+        deductionRows += `<tr><td style="padding-left:32px; color:var(--muted);">• Sec 80C</td><td class="num">₹ ${toIndianRupee(sec80c)} (Max 1,50,000)</td></tr>`;
+      }
+      if (sec80d > 0) {
+        deductionRows += `<tr><td style="padding-left:32px; color:var(--muted);">• Sec 80D</td><td class="num">₹ ${toIndianRupee(sec80d)} (Max ${age>=60 ? "50,000 (Senior)" : "25,000"})</td></tr>`;
+      }
+      if (sec80tta > 0) {
+        deductionRows += `<tr><td style="padding-left:32px; color:var(--muted);">• Sec 80TTA/80TTB</td><td class="num">₹ ${toIndianRupee(sec80tta)} (Max ${age>=60 ? "50,000 (80TTB)" : "10,000 (80TTA)"})</td></tr>`;
+      }
+      document.getElementById("deductionBreakup").innerHTML = deductionRows;
+
+
+      // Normal Regime (age-based exemption)
+      let exemption = 250000;
+      if (age >= 80) exemption = 500000;
+      else if (age >= 60) exemption = 300000;
+
+      let normalSlab = 0;
+      let normalBreakup = [];
+
+      if (taxableIncome > exemption) {
+        const slice1 = Math.max(0, Math.min(taxableIncome, 500000) - exemption);
+        if (slice1 > 0) {
+          normalBreakup.push([`${(exemption+1).toLocaleString()} – 5,00,000 @ 5%`, slice1 * 0.05]);
+          normalSlab += slice1 * 0.05;
+        }
+        if (taxableIncome > 500000) {
+          const slice2 = Math.max(0, Math.min(taxableIncome, 1000000) - 500000);
+          if (slice2 > 0) {
+            normalBreakup.push([`5,00,001 – 10,00,000 @ 20%`, slice2 * 0.20]);
+            normalSlab += slice2 * 0.20;
+          }
+        }
+        if (taxableIncome > 1000000) {
+          const slice3 = taxableIncome - 1000000;
+          normalBreakup.push([`Above 10,00,000 @ 30%`, slice3 * 0.30]);
+          normalSlab += slice3 * 0.30;
+        }
+      }
+
+      // Rebate normal (keep same flow: rebate applied before surcharge as your code does)
+      let normalRebate = 0;
+      if (income <= 500000) normalRebate = Math.min(normalSlab, 12500);
+      let normalBase = Math.max(0, normalSlab - normalRebate);
+
+      // --- Surcharge using new function (normal)
+      let normalSurcharge = calcSurcharge(normalBase, income, 'normal', deductions, age);
+      let normalCess = 0.04 * (normalBase + normalSurcharge);
+      let normalNet = Math.round(normalBase + normalSurcharge + normalCess);
+
+      // Default Regime
+      let defaultSlab = 0;
+      let defaultBreakup = [];
+
+      if (income > 400000) {
+        const slice1 = Math.min(income, 800000) - 400000;
+        if (slice1 > 0) {
+          defaultBreakup.push([`4,00,001 – 8,00,000 @ 5%`, slice1 * 0.05]);
+          defaultSlab += slice1 * 0.05;
+        }
+      }
+      if (income > 800000) {
+        const slice2 = Math.min(income, 1200000) - 800000;
+        if (slice2 > 0) {
+          defaultBreakup.push([`8,00,001 – 12,00,000 @ 10%`, slice2 * 0.10]);
+          defaultSlab += slice2 * 0.10;
+        }
+      }
+      if (income > 1200000) {
+        const slice3 = Math.min(income, 1600000) - 1200000;
+        if (slice3 > 0) {
+          defaultBreakup.push([`12,00,001 – 16,00,000 @ 15%`, slice3 * 0.15]);
+          defaultSlab += slice3 * 0.15;
+        }
+      }
+      if (income > 1600000) {
+        const slice4 = Math.min(income, 2000000) - 1600000;
+        if (slice4 > 0) {
+          defaultBreakup.push([`16,00,001 – 20,00,000 @ 20%`, slice4 * 0.20]);
+          defaultSlab += slice4 * 0.20;
+        }
+      }
+      if (income > 2000000) {
+        const slice5 = Math.min(income, 2400000) - 2000000;
+        if (slice5 > 0) {
+          defaultBreakup.push([`20,00,001 – 24,00,000 @ 25%`, slice5 * 0.25]);
+          defaultSlab += slice5 * 0.25;
+        }
+      }
+      if (income > 2400000) {
+        const slice6 = income - 2400000;
+        defaultBreakup.push([`Above 24,00,000 @ 30%`, slice6 * 0.30]);
+        defaultSlab += slice6 * 0.30;
+      }
+
+      let defaultRebate = 0;
+      if (income <= 1200000) defaultRebate = Math.min(defaultSlab, 60000);
+      let defaultBase = Math.max(0, defaultSlab - defaultRebate);
+
+      // --- Surcharge using new function (default) ---
+      let defaultSurcharge = calcSurcharge(defaultBase, income, 'default', 0, age);
+      let defaultCess = 0.04 * (defaultBase + defaultSurcharge);
+      let defaultNet = Math.round(defaultBase + defaultSurcharge + defaultCess);
+
+      // render breakups
+      renderBreakup("normalBreakup", normalBreakup);
+      renderBreakup("defaultBreakup", defaultBreakup);
+
+      // update UI with animated numbers
+      document.getElementById("gross").innerText = toIndianRupee(0);
+      document.getElementById("deductions").innerText = toIndianRupee(0);
+      document.getElementById("taxable").innerText = toIndianRupee(0);
+
+      // Animate numbers smoothly
+      animateNumberSmooth(document.getElementById("gross"), 0, income, 700);
+      animateNumberSmooth(document.getElementById("deductions"), 0, deductions, 700);
+      animateNumberSmooth(document.getElementById("taxable"), 0, taxableIncome, 700);
+
+      // Rebates / surcharge / cess / net - animate
+      animateNumberSmooth(document.getElementById("normalRebate"), 0, Math.round(normalRebate), 700);
+      animateNumberSmooth(document.getElementById("normalSurcharge"), 0, Math.round(normalSurcharge), 700);
+      animateNumberSmooth(document.getElementById("normalCess"), 0, Math.round(normalCess), 700);
+      animateNumberSmooth(document.getElementById("normalTax"), 0, Math.round(normalNet), 800);
+
+      animateNumberSmooth(document.getElementById("defaultRebate"), 0, Math.round(defaultRebate), 700);
+      animateNumberSmooth(document.getElementById("defaultSurcharge"), 0, Math.round(defaultSurcharge), 700);
+      animateNumberSmooth(document.getElementById("defaultCess"), 0, Math.round(defaultCess), 700);
+      animateNumberSmooth(document.getElementById("defaultTax"), 0, Math.round(defaultNet), 800);
+
+      // progress bar (tax load): use lower of the two nets to show efficient tax percent
+      const usedNet = Math.min(normalNet || Infinity, defaultNet || Infinity);
+      const taxPct = income > 0 ? Math.min(100, Math.round((usedNet / Math.max(income,1)) * 100)) : 0;
+      const bar = document.getElementById("progressBar");
+      const label = document.getElementById("progressLabel");
+      // animate width
+      setTimeout(()=>{ bar.style.width = taxPct + "%"; label.innerText = taxPct + "%"; }, 280);
+
+      // regime comparison: which is better
+      const compareZone = document.getElementById("compareZone");
+      compareZone.style.display = "none";
+      if (normalNet === defaultNet) {
+        compareZone.style.display = "flex";
+        compareZone.innerHTML = `<span style="color:var(--muted);">Both regimes result in same tax: ₹${toIndianRupee(normalNet)}</span>`;
+      } else {
+        const better = normalNet < defaultNet ? "Normal Regime" : "Default Regime";
+        const savings = Math.abs(normalNet - defaultNet);
+        compareZone.style.display = "flex";
+        compareZone.innerHTML = `<span style="color:var(--muted);">Better option: </span> <span style="font-weight:800; margin-left:6px; color:${normalNet < defaultNet ? '#b6f3c6' : '#ffd7a6'}">${better}</span> <span class="savings">You save ₹${toIndianRupee(savings)}</span>`;
+      }
+
+      // show output
+      document.getElementById("output").style.display = "block";
+    }
+
+    // render breakdown tables
+    function renderBreakup(id, arr){
+      let html = `<tr><th>Slab</th><th class="num">Tax</th></tr>`;
+      if (!arr || arr.length === 0) {
+        html += `<tr><td>No Tax (within exemption)</td><td class="num">₹0</td></tr>`;
+      } else {
+        arr.forEach(([slab, tax])=>{
+          html += `<tr><td>${slab}</td><td class="num">₹${toIndianRupee(Math.round(tax))}</td></tr>`;
+        });
+      }
+      document.getElementById(id).innerHTML = html;
+    }
+
+    // optional: recalc on enter in inputs
+    document.getElementById("income").addEventListener("keydown", (e)=>{ if (e.key === 'Enter'){ e.preventDefault(); calculateTax(); } });
+    document.getElementById("age").addEventListener("keydown", (e)=>{ if (e.key === 'Enter'){ e.preventDefault(); calculateTax(); } });
+
+    // ready: small focus sample
+    window.addEventListener("load", ()=>{ /* nothing to change */ });
+  </script>
+</body>
+</html>
